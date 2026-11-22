@@ -30,14 +30,16 @@ import QRCode from "qrcode";
 import QrIcon from "@/components/Icons/QrIcon.vue";
 
 const showModal = ref(false);
-const url = ref(window.location.href);
+// The QR is for introducing the app to colleagues, so it points at the bare
+// top page: the current hash carries this user's generation and コマ, which
+// would open (and overwrite the saved selection) as the wrong person.
+const url = new URL(import.meta.env.BASE_URL, window.location.origin).href;
 const qrDataUrl = ref("");
 
 // Render the QR lazily the first time the modal opens.
 watch(showModal, async (open) => {
   if (!open || qrDataUrl.value) return;
-  url.value = window.location.href;
-  qrDataUrl.value = await QRCode.toDataURL(url.value, {
+  qrDataUrl.value = await QRCode.toDataURL(url, {
     errorCorrectionLevel: "H",
     width: 500,
     margin: 4,
