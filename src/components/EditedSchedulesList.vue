@@ -21,6 +21,9 @@
         <span class="edited-text"
           >{{ item.displayDate }}({{ item.weekday }}) {{ item.subject }}</span
         >
+        <span v-if="editLacksOvertime(item.dateStr, item)" class="no-overtime"
+          >超勤未入力</span
+        >
         <button
           class="edit-btn"
           aria-label="編集"
@@ -45,8 +48,10 @@ import { computed, ref } from "vue";
 import { storeToRefs } from "pinia";
 import { useEditedSchedules } from "@/composables/useEditedSchedules";
 import { useCalendarStore } from "@/stores/calendar";
+import { usePayPeriod } from "@/composables/usePayPeriod";
 
 const { editedSchedulesList, removeEditedSchedule } = useEditedSchedules();
+const { editLacksOvertime } = usePayPeriod();
 const emit = defineEmits(["editedChanged", "edit"]);
 const isExpanded = ref(false);
 const showList = computed(() => isExpanded.value);
@@ -118,6 +123,15 @@ function handleRemove(dateStr) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.no-overtime {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  padding: 0 0.5rem;
+  border-radius: var(--border-radius-pill);
+  border: 1px solid var(--error-color);
+  color: var(--error-color);
 }
 
 .edit-btn {

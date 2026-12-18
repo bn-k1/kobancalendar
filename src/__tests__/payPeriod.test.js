@@ -92,7 +92,7 @@ describe("summarizePeriod", () => {
       overtime: 10 * 335,
       midBreak: 11 * 120 + 10 * 118,
       nightPoints: 5 * 36,
-      unknownOvertimeDays: 0,
+      unknownOvertime: [],
       noTableDays: 0,
     });
   });
@@ -147,6 +147,39 @@ describe("summarizePeriod", () => {
       overtime: 60,
       midBreak: 45,
     });
+  });
+
+  it("超が分からない日を日付つきで挙げる", () => {
+    load();
+    useEditedSchedules().saveEditedSchedule("2026-01-21", {
+      subject: "研修",
+      startTime: "09:00",
+      endTime: "18:00",
+    });
+    const total = usePayPeriod().summarizePeriod(payPeriodFor("2026-01-20"));
+    expect(total.unknownOvertime).toEqual([
+      { dateStr: "2026-01-21", subject: "研修", isEdited: true },
+    ]);
+  });
+
+  it("editLacksOvertime: 超を入力せず表にもない勤務だけ true", () => {
+    load();
+    const { editLacksOvertime } = usePayPeriod();
+    const work = { subject: "研修", startTime: "09:00", endTime: "18:00" };
+    expect(editLacksOvertime("2026-01-21", work)).toBe(true);
+    expect(editLacksOvertime("2026-01-21", { ...work, overtime: 0 })).toBe(
+      false,
+    );
+    // Found in the table (遅 on a 平日).
+    expect(
+      editLacksOvertime("2026-01-21", {
+        subject: "遅",
+        startTime: "15:59",
+        endTime: "24:42",
+      }),
+    ).toBe(false);
+    // Not a work day.
+    expect(editLacksOvertime("2026-01-21", { subject: "年休" })).toBe(false);
   });
 
   it("世代の前は表がない日として数える", () => {

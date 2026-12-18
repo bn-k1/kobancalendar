@@ -182,7 +182,11 @@ import { ref, reactive, computed, watch } from "vue";
 import { formatAsDisplayDate, getWeekdayName, createDate } from "@/utils/date";
 import { useSchedule } from "@/composables/useSchedule";
 import { useEditedSchedules } from "@/composables/useEditedSchedules";
-import { formatMinutes, bindingMinutes } from "@/composables/usePayPeriod";
+import {
+  formatMinutes,
+  bindingMinutes,
+  usePayPeriod,
+} from "@/composables/usePayPeriod";
 
 const props = defineProps({
   show: {
@@ -210,6 +214,7 @@ const props = defineProps({
 const emit = defineEmits(["close", "save", "remove"]);
 
 const { scheduleDataForDate, lookupMetrics } = useSchedule();
+const { editLacksOvertime } = usePayPeriod();
 const { savedSubjectOptions } = useEditedSchedules();
 
 const selectedSubject = ref("");
@@ -462,7 +467,8 @@ watch([() => props.show, () => props.date, subjectOptions], ([newShow]) => {
       (opt) => opt.subject === currentSubject,
     );
     const isKnownSubject = Boolean(matchingOption);
-    // Typed 超勤 / 中休 only live in 自分で入力, so such an edit reopens there.
+    // Typed 超勤 / 中休 only live in 自分で入力, so such an edit reopens there;
+    // so does a saved shift whose 超勤 is still unknown, to show the blank.
     const isCustomByTime =
       isKnownSubject &&
       ((props.currentSchedule.startTime || "") !==
@@ -470,7 +476,9 @@ watch([() => props.show, () => props.date, subjectOptions], ([newShow]) => {
         (props.currentSchedule.endTime || "") !==
           (matchingOption.endTime || "") ||
         props.currentSchedule.overtime !== undefined ||
-        props.currentSchedule.midBreak !== undefined);
+        props.currentSchedule.midBreak !== undefined ||
+        (props.isEdited &&
+          editLacksOvertime(props.date, props.currentSchedule)));
 
     if (currentSubject && (!isKnownSubject || isCustomByTime)) {
       isCustomSelected.value = true;

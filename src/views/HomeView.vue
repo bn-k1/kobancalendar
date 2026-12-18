@@ -80,6 +80,7 @@
         v-if="isLoaded"
         :month="visibleMonth"
         :start-position="startPosition"
+        @edit="handleEditFromList"
       />
     </template>
 

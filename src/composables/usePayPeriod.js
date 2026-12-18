@@ -98,13 +98,15 @@ export function usePayPeriod() {
       overtime: isWork ? day.overtime : undefined,
       midBreak: isWork ? day.midBreak : undefined,
       nightPoints: isWork ? day.nightPoints : 0,
+      isEdited: !!edited,
     };
   }
 
   /**
    * Totals over `[start, end]` (inclusive). A day's negative 超 counts as 0
    * (the union's rule: it is not deducted); work days without a known 超
-   * are counted in `unknownOvertimeDays` instead.
+   * are listed in `unknownOvertime` instead, so staff can find and fill
+   * them in.
    */
   function summarizePeriod({ start, end }) {
     const total = {
@@ -113,7 +115,7 @@ export function usePayPeriod() {
       overtime: 0,
       midBreak: 0,
       nightPoints: 0,
-      unknownOvertimeDays: 0,
+      unknownOvertime: [],
       noTableDays: 0,
     };
     for (
@@ -131,8 +133,13 @@ export function usePayPeriod() {
       total.binding += day.binding;
       total.nightPoints += day.nightPoints;
       total.midBreak += day.midBreak ?? 0;
-      if (day.overtime === undefined) total.unknownOvertimeDays += 1;
-      else total.overtime += Math.max(0, day.overtime);
+      if (day.overtime === undefined) {
+        total.unknownOvertime.push({
+          dateStr: formatAsISODate(d),
+          subject: day.subject,
+          isEdited: day.isEdited,
+        });
+      } else total.overtime += Math.max(0, day.overtime);
     }
     return total;
   }
@@ -152,5 +159,23 @@ export function usePayPeriod() {
     });
   }
 
-  return { dayMetrics, summarizePeriod, periodHasMetrics };
+  /**
+   * Whether a saved edit is a work day whose 超 is unknown: none typed and
+   * none in the table for that subject and times. Only when the period's
+   * tables carry metrics at all; otherwise every edit would be flagged.
+   */
+  function editLacksOvertime(dateStr, edited) {
+    if (!edited?.startTime || !edited.endTime) return false;
+    if (edited.overtime !== undefined) return false;
+    if (!periodHasMetrics(payPeriodFor(dateStr))) return false;
+    const metrics = lookupMetrics(
+      dateStr,
+      edited.subject,
+      edited.startTime,
+      edited.endTime,
+    );
+    return metrics?.overtime === undefined;
+  }
+
+  return { dayMetrics, summarizePeriod, periodHasMetrics, editLacksOvertime };
 }
